@@ -24,9 +24,9 @@ export default function Dashboard() {
   }
   async function logout() { await api('logout'); router.replace('/'); }
 
-  async function logoutAll() {
-    if (!confirm('Sign out everywhere and remove saved Face ID / fingerprint keys?')) return;
-    await api('logout-all'); router.replace('/');
+  async function removeBio() {
+    if (!confirm('Remove Face ID / fingerprint sign-in from this account?')) return;
+    await api('remove-bio'); setMsg('Face ID or fingerprint sign-in removed.'); refresh();
   }
 
   if (!me) return <Shell>Loading…</Shell>;
@@ -44,10 +44,10 @@ export default function Dashboard() {
           <li key={a.t}><div>{a.device}<br /><span>{a.method}</span></div><span>{new Date(a.t).toLocaleString()}</span></li>
         ))}
       </ul>
-      {me.biometrics ? <p className="msg ok">Face ID or fingerprint is on for this account.</p>
+      {me.biometrics ? <><p className="msg ok">Face ID or fingerprint is on for this account.</p>
+          <button className="alt" onClick={removeBio}>Remove Face ID or fingerprint</button></>
         : <button onClick={enableBio}>Turn on Face ID or fingerprint</button>}
       <button className="alt" onClick={logout}>Sign out</button>
-      <button className="alt" onClick={logoutAll}>Sign out everywhere</button>
       {msg && <p className="msg">{msg}</p>}
     </Shell>
   );
