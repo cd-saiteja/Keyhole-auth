@@ -16,11 +16,11 @@ function currentUser(req, db) {
   const sid = req.cookies.get('sid')?.value;
   const uid = sid && db.sessions[sid];
   const user = uid && db.users[uid];
-  // Valid only if this cookie is the user's ONE active session.
+  // Valid only if this cookie is the user's ONE active session
   return user && user.activeSession === sid ? user : null;
 }
 
-// Single active device: a new login replaces (and so logs out) the old session.
+// a new login replaces and so logs out the old session
 function describe(ua = '') {
   const b = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   const o = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Unknown OS';
