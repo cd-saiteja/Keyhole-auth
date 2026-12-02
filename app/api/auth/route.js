@@ -89,6 +89,10 @@ export async function POST(req) {
         if (c.tries >= 5) return fail('Too many attempts. Request a new code.');
         c.tries++;
         if (c.hash !== sha(String(body.code).trim())) { await save(db); return fail('Wrong code.'); }
+        if (user.activeSession && !body.takeOver) {
+          await save(db);
+          return NextResponse.json({ conflict: user.activity?.[0]?.device || 'another device' });
+        }
         delete db.codes[contact];
         startSession(db, user, out, req, '6-digit code'); await save(db);
         return out;
@@ -116,6 +120,7 @@ export async function POST(req) {
       }
       case 'bio-login-options': {
         if (!user || !user.credentials.length) return fail('No biometrics set up for this account. Log in with a code first.');
+        if (user.activeSession && !body.takeOver) return NextResponse.json({ conflict: user.activity?.[0]?.device || 'another device' });
         const opts = await generateAuthenticationOptions({
           rpID: RP_ID, userVerification: 'required',
           allowCredentials: user.credentials.map((c) => ({ id: Buffer.from(c.id, 'base64url'), type: 'public-key' })),
@@ -142,11 +147,9 @@ export async function POST(req) {
         const u = currentUser(req, db); if (!u) return fail('Session ended.', 401);
         return NextResponse.json({ contact: u.contact, surname: u.surname, dob: u.dob, biometrics: u.credentials.length > 0, activity: u.activity || [] });
       }
-      case 'logout-all': {
-        // Ends the session and removes every saved Face ID / fingerprint key.
-        const u = currentUser(req, db);
-        if (u) { delete db.sessions[u.activeSession]; u.activeSession = null; u.credentials = []; await save(db); }
-        out.cookies.delete('sid');
+      case 'remove-bio': {
+        const u = currentUser(req, db); if (!u) return fail('Not logged in.', 401);
+        u.credentials = []; await save(db);
         return out;
       }
       case 'logout': {
